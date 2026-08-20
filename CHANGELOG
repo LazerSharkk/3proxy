@@ -1,28 +1,18 @@
-3proxy-0.9.8 Released August, 7 2026
+3proxy-0.9.9 Released August, 20 2026
 
-!! Fix: use-after-free on the ftp:// request path in HTTP proxy, a request buffer reallocation left a stale pointer; heap corruption, requires authenticated access
-!! Fix: buffer overflow in radsend() with an oversized request hostname; RADIUS is experimental, log radius or auth radius with fakeresolve is required to reach it
-!! Fix: buffer overflow in smtpp when relaying AUTH LOGIN credentials to a server which offers AUTH PLAIN only; requires authorised access to smtpp
-!! Fix: out-of-bounds read in tlspr on a malformed TLS ClientHello
-!! Fix: LDAP injection and unsafe counter file names in LdapPlugin; the plugin is unsupported and is not built with 3proxy
-!! Fix: password and hash comparison in strong authentication is constant-time now
-!! Fix: bounds validation and match/depth limits in pcre filters
-+ imapp: IMAPv4 proxy added, supports LOGIN command, AUTH PLAIN and AUTH LOGIN
-+ STARTTLS support for smtpp, pop3p, imapp and tlspr, on both client and server side; -x option to disable
-+ wolfSSL is supported as an alternative TLS backend, WOLFSSL_CHECK=true selects it (wolfSSL must be built with --enable-opensslextra)
-+ Chunked Transfer-Encoding from client is supported by HTTP proxy
-+ dnspr: -F option added, fake resolve to redirect traffic
-+ ucrt64 build support; static libraries support in Makefile.win
-+ minimal and busybox Docker images switched to musl + wolfSSL
-- splice() support is not built by default anymore, it is slower than the read/write path for most traffic; add -DWITHSPLICE to build it
-! Fix: hashtable item was added with wrong index on table grow; with large username/password tables it could cause a single record to be missing
-! Fix: race conditions; stack overflow on FreeBSD
-! Fix: generated certificates are X.509 v3 with basicConstraints CA:FALSE and extendedKeyUsage serverAuth, required by Apple TLS stack and by Chrome on macOS/iOS
-! Fix: dnspr was broken since udppm rewrite
-! Fix: short cleartext passwords failed authentication
-! Fix: parent negotiation after sending PROXY protocol header
-! Fix: maxchild dropped to 100 on config reload if not set explicitly
-! Fix: getrandom() is not used with glibc below 2.25
-! Fix: IPV6_BOUND_IF definition for legacy MacOS
-! Fix: cmake build, arm64 Docker build, Makefile.win with UCRT
-! Multiple minor bugfixes and code cleanup
+! Fix: DNS replies are validated now: a reply from an address other than the nameserver the query was sent to, and a reply with a question section not matching the query, are dropped; both were accepted before
+! Fix: socket leak with SOCKSv5 UDP ASSOCIATE through a parent proxy, sockets were accumulated in CLOSE_WAIT state until descriptors ran out
+! Fix: file descriptor leak in HTTP proxy on the ftp:// request path
+! Fix: crash with illegal instruction on some platforms (e.g. some musl based Linux builds), caused by a memcpy on overlapping buffers
+! Fix: extip and ha (HAProxy PROXY protocol) parents are applied to SOCKSv5 UDP ASSOCIATE now
+! Fix: only socks5 and socks5+ parents are tried for UDP ASSOCIATE, other parent types can not be used for UDP
+! Fix: udppm through a SOCKSv5 parent did not work
+! Fix: -Ne and -Ni options were never applied, the option letter was not parsed; -Ne is not applied to the UDP ASSOCIATE reply anymore, -Ni is applied to it
+! Fix: -4 / -6 handling for UDP in socks; a single UDP association can use both IPv4 and IPv6 destinations now
+! Fix: a datagram with a null destination address is dropped now
+! Fix: DNS over TCP: a reply which did not fit a single read was never processed
+! Documentation: "How to apply ACLs to UDP traffic" added to HOWTO; authentication cache, ACL and UDP notes added to "Optimizing 3proxy for High Load" and to security recommendations
++ SOCKSv5 UDP: the destination of every datagram is authorized, so ACLs limiting the destination address, host name or port apply to UDP traffic now; the parent proxy and the external address are selected for the destination of the datagram and not for the UDP ASSOCIATE request
++ socks: -U option to control what happens when the destination changes within an UDP association: log it, authorize it, both (default) or neither
++ -C option (for TCP services) to terminate the session as soon as any of the sides closes the connection; by default the session is kept until both sides close it (TCP half-close)
++ timeouts: LINGER value added (11th, default 5), used to deliver buffered data after one of the sides has closed its sending side and as SO_LINGER value on outgoing connections
